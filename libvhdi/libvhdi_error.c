@@ -77,7 +77,7 @@ int libvhdi_error_sprint(
  */
 int libvhdi_error_backtrace_fprint(
      libvhdi_error_t *error,
-      FILE *stream )
+     FILE *stream )
 {
 	int print_count = 0;
 

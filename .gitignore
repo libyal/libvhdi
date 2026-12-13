@@ -150,6 +150,7 @@ stamp-h[1-9]
 /tests/vhdi_test_block_allocation_table
 /tests/vhdi_test_block_descriptor
 /tests/vhdi_test_checksum
+/tests/vhdi_test_debug
 /tests/vhdi_test_dynamic_disk_header
 /tests/vhdi_test_error
 /tests/vhdi_test_file
@@ -157,6 +158,7 @@ stamp-h[1-9]
 /tests/vhdi_test_file_information
 /tests/vhdi_test_image_header
 /tests/vhdi_test_io_handle
+/tests/vhdi_test_metadata_item_identifier
 /tests/vhdi_test_metadata_table
 /tests/vhdi_test_metadata_table_entry
 /tests/vhdi_test_metadata_table_header
@@ -168,6 +170,7 @@ stamp-h[1-9]
 /tests/vhdi_test_region_table
 /tests/vhdi_test_region_table_entry
 /tests/vhdi_test_region_table_header
+/tests/vhdi_test_region_type_identifier
 /tests/vhdi_test_sector_range_descriptor
 /tests/vhdi_test_support
 /tests/vhdi_test_tools_info_handle

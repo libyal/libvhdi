@@ -38,6 +38,7 @@ check_PROGRAMS = \
 	vhdi_test_block_allocation_table \
 	vhdi_test_block_descriptor \
 	vhdi_test_checksum \
+	vhdi_test_debug \
 	vhdi_test_dynamic_disk_header \
 	vhdi_test_error \
 	vhdi_test_file \
@@ -45,6 +46,7 @@ check_PROGRAMS = \
 	vhdi_test_file_information \
 	vhdi_test_image_header \
 	vhdi_test_io_handle \
+	vhdi_test_metadata_item_identifier \
 	vhdi_test_metadata_table \
 	vhdi_test_metadata_table_entry \
 	vhdi_test_metadata_table_header \
@@ -56,6 +58,7 @@ check_PROGRAMS = \
 	vhdi_test_region_table \
 	vhdi_test_region_table_entry \
 	vhdi_test_region_table_header \
+	vhdi_test_region_type_identifier \
 	vhdi_test_sector_range_descriptor \
 	vhdi_test_support \
 	vhdi_test_tools_info_handle \
@@ -94,6 +97,29 @@ vhdi_test_checksum_SOURCES = \
 	vhdi_test_unused.h
 
 vhdi_test_checksum_LDADD = \
+	../libvhdi/libvhdi.la \
+	@LIBCERROR_LIBADD@
+
+vhdi_test_debug_SOURCES = \
+	vhdi_test_debug.c \
+	vhdi_test_functions.c vhdi_test_functions.h \
+	vhdi_test_libbfio.h \
+	vhdi_test_libcerror.h \
+	vhdi_test_libuna.h \
+	vhdi_test_libvhdi.h \
+	vhdi_test_macros.h \
+	vhdi_test_memory.c vhdi_test_memory.h \
+	vhdi_test_unused.h
+
+vhdi_test_debug_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libvhdi/libvhdi.la \
 	@LIBCERROR_LIBADD@
 
@@ -235,6 +261,18 @@ vhdi_test_io_handle_LDADD = \
 	../libvhdi/libvhdi.la \
 	@LIBCERROR_LIBADD@
 
+vhdi_test_metadata_item_identifier_SOURCES = \
+	vhdi_test_libcerror.h \
+	vhdi_test_libvhdi.h \
+	vhdi_test_macros.h \
+	vhdi_test_memory.c vhdi_test_memory.h \
+	vhdi_test_metadata_item_identifier.c \
+	vhdi_test_unused.h
+
+vhdi_test_metadata_item_identifier_LDADD = \
+	../libvhdi/libvhdi.la \
+	@LIBCERROR_LIBADD@
+
 vhdi_test_metadata_table_SOURCES = \
 	vhdi_test_libcerror.h \
 	vhdi_test_libvhdi.h \
@@ -364,6 +402,18 @@ vhdi_test_region_table_header_SOURCES = \
 	vhdi_test_unused.h
 
 vhdi_test_region_table_header_LDADD = \
+	../libvhdi/libvhdi.la \
+	@LIBCERROR_LIBADD@
+
+vhdi_test_region_type_identifier_SOURCES = \
+	vhdi_test_libcerror.h \
+	vhdi_test_libvhdi.h \
+	vhdi_test_macros.h \
+	vhdi_test_memory.c vhdi_test_memory.h \
+	vhdi_test_region_type_identifier.c \
+	vhdi_test_unused.h
+
+vhdi_test_region_type_identifier_LDADD = \
 	../libvhdi/libvhdi.la \
 	@LIBCERROR_LIBADD@
 
