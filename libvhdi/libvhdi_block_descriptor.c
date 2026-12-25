@@ -529,6 +529,17 @@ int libvhdi_block_descriptor_read_sector_bitmap_data(
 
 		data_offset++;
 
+		/* Skip a byte in which all bits match the current range
+		 */
+		if( ( ( first_element_value == 0 )
+		  &&  ( byte_value == 0x00 ) )
+		 || ( ( first_element_value != 0 )
+		  &&  ( byte_value == 0xff ) ) )
+		{
+			element_index += 8;
+
+			continue;
+		}
 		for( bit_index = 0;
 		     bit_index < 8;
 		     bit_index++ )
