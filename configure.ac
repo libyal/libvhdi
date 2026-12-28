@@ -2,7 +2,7 @@ AC_PREREQ([2.71])
 
 AC_INIT(
   [libvhdi],
-  [20261213],
+  [20261228],
   [https://github.com/libyal/libvhdi/issues])
 
 AC_CONFIG_SRCDIR(
