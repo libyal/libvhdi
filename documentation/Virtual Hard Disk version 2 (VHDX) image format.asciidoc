@@ -403,7 +403,7 @@ Unused BAT entries are filled with 0-byte values.
 
 The block allocation table (BAT) of:
 
-* a fixed-size image does not contain sector bitmap entries;
+* a fixed-size image does contain sector bitmap entries, although according to `[MS-VHDX]` are not used;
 * a dynamic-size image does contain sector bitmap entries, although according to `[MS-VHDX]` are not used;
 * a differential image does contain sector bitmap entries.
 
