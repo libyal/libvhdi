@@ -76,7 +76,7 @@ The elements are stored in 64 KiB (65536 bytes) aligned blocks
 |===
 | Characteristics | Description
 | Byte order | little-endian
-| Character strings | Unicode strings are stored in UTF-16 litte-endian without the byte order mark (BOM).
+| Character strings | Unicode strings are stored in UTF-16 little-endian without the byte order mark (BOM).
 |===
 
 === Test versions
@@ -215,14 +215,14 @@ According to `[MS-VHDX]` this value must be set to 0
 
 ==== Metadata table entry
 
-The metdata table entry is 32 bytes in size and consists of:
+The metadata table entry is 32 bytes in size and consists of:
 
 [cols="1,1,1,5",options="header"]
 |===
 | Offset | Size | Value | Description
 | 0 | 16 | | Metadata item identifier +
 Contains a GUID +
-See section: <<metdata_item_identifiers,Metadata item identifiers>>
+See section: <<metadata_item_identifiers,Metadata item identifiers>>
 | 16 | 4 | | Metadata item offset +
 Contains an offset relative to the start of the metadata region +
 According to `[MS-VHDX]` this value must be greater than 64 KiB
@@ -242,7 +242,7 @@ According to `[MS-VHDX]` this value must be greater than 64 KiB
 
 === Metadata items
 
-==== [[metdata_item_identifiers]]Metadata item identifiers
+==== [[metadata_item_identifiers]]Metadata item identifiers
 
 [cols="1,1,5",options="header"]
 |===
@@ -285,7 +285,7 @@ According to `[MS-VHDX]` this value must be either 512 or 4096
 
 ==== Parent locator metadata item
 
-The parent locator metadata item is of variable size and consits of:
+The parent locator metadata item is of variable size and consists of:
 
 * parent locator header
 * 0 or more parent locator entry
@@ -403,7 +403,7 @@ Unused BAT entries are filled with 0-byte values.
 
 The block allocation table (BAT) of:
 
-* a fixed-size image does not contain sector bitmap entries;
+* a fixed-size image does contain sector bitmap entries, although according to `[MS-VHDX]` are not used;
 * a dynamic-size image does contain sector bitmap entries, although according to `[MS-VHDX]` are not used;
 * a differential image does contain sector bitmap entries.
 

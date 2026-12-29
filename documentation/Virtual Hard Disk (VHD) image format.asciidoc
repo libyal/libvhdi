@@ -59,7 +59,7 @@ in the section entitled "GNU Free Documentation License".
 :numbered:
 == Overview
 
-A commonly image format used in Microsoft vitualization products is the Virtual
+A commonly image format used in Microsoft visualization products is the Virtual
 Hard Disk (VHD) Image format. It is both used the store hard disk images and
 and snapshots. The format is the main format used by e.g. Virtual PC,
 Virtual Server and Hyper-V Server.

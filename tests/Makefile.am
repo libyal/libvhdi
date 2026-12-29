@@ -67,6 +67,8 @@ check_PROGRAMS = \
 
 vhdi_test_block_allocation_table_SOURCES = \
 	vhdi_test_block_allocation_table.c \
+	vhdi_test_functions.c vhdi_test_functions.h \
+	vhdi_test_libbfio.h \
 	vhdi_test_libcerror.h \
 	vhdi_test_libvhdi.h \
 	vhdi_test_macros.h \
@@ -74,8 +76,20 @@ vhdi_test_block_allocation_table_SOURCES = \
 	vhdi_test_unused.h
 
 vhdi_test_block_allocation_table_LDADD = \
+	@LIBFDATA_LIBADD@ \
+	@LIBFCACHE_LIBADD@ \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libvhdi/libvhdi.la \
-	@LIBCERROR_LIBADD@
+	@LIBCTHREADS_LIBADD@ \
+	@LIBCERROR_LIBADD@ \
+	@PTHREAD_LIBADD@
 
 vhdi_test_block_descriptor_SOURCES = \
 	vhdi_test_block_descriptor.c \
