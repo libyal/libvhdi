@@ -495,6 +495,121 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the sector ranges of the libvhdi_block_descriptor_read_sector_bitmap_data function
+ * Returns 1 if successful or 0 if not
+ */
+int vhdi_test_block_descriptor_read_sector_bitmap_data_ranges(
+     int file_type )
+{
+	uint8_t sector_bitmap_data[ 8 ] = {
+		0xff, 0xff, 0xf0, 0x00, 0x00, 0x01, 0xff, 0x7f };
+
+	libcerror_error_t *error                                   = NULL;
+	libvhdi_block_descriptor_t *block_descriptor               = NULL;
+	libvhdi_sector_range_descriptor_t *sector_range_descriptor = NULL;
+	uint8_t bit_shift                                          = 0;
+	uint8_t is_allocated                                       = 0;
+	int result                                                 = 0;
+	int sector_index                                           = 0;
+
+	/* Initialize test
+	 */
+	result = libvhdi_block_descriptor_initialize(
+	          &block_descriptor,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvhdi_block_descriptor_read_sector_bitmap_data(
+	          block_descriptor,
+	          sector_bitmap_data,
+	          8,
+	          file_type,
+	          512,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test if the sector range of every sector matches the corresponding bit
+	 */
+	for( sector_index = 0;
+	     sector_index < 64;
+	     sector_index++ )
+	{
+		bit_shift = (uint8_t) ( sector_index % 8 );
+
+		if( file_type == LIBVHDI_FILE_TYPE_VHD )
+		{
+			bit_shift = 7 - bit_shift;
+		}
+		is_allocated = ( sector_bitmap_data[ sector_index / 8 ] >> bit_shift ) & 0x01;
+
+		result = libvhdi_block_descriptor_get_sector_range_descriptor_at_offset(
+		          block_descriptor,
+		          (off64_t) sector_index * 512,
+		          &sector_range_descriptor,
+		          &error );
+
+		VHDI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VHDI_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		VHDI_TEST_ASSERT_EQUAL_INT(
+		 "sector_range_descriptor->flags == 0",
+		 (int) ( sector_range_descriptor->flags == 0 ),
+		 (int) is_allocated );
+	}
+	/* Clean up
+	 */
+	result = libvhdi_block_descriptor_free(
+	          &block_descriptor,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( block_descriptor != NULL )
+	{
+		libvhdi_block_descriptor_free(
+		 &block_descriptor,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBVHDI_DLL_IMPORT ) */
 
 /* The main program
@@ -527,6 +642,16 @@ int main(
 	VHDI_TEST_RUN(
 	 "libvhdi_block_descriptor_read_sector_bitmap_data",
 	 vhdi_test_block_descriptor_read_sector_bitmap_data );
+
+	VHDI_TEST_RUN_WITH_ARGS(
+	 "libvhdi_block_descriptor_read_sector_bitmap_data",
+	 vhdi_test_block_descriptor_read_sector_bitmap_data_ranges,
+	 LIBVHDI_FILE_TYPE_VHD );
+
+	VHDI_TEST_RUN_WITH_ARGS(
+	 "libvhdi_block_descriptor_read_sector_bitmap_data",
+	 vhdi_test_block_descriptor_read_sector_bitmap_data_ranges,
+	 LIBVHDI_FILE_TYPE_VHDX );
 
 	/* TODO add tests for libvhdi_block_descriptor_read_sector_bitmap_file_io_handle */
 
