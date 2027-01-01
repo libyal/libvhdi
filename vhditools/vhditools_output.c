@@ -29,8 +29,8 @@
 #include "vhditools_libcerror.h"
 #include "vhditools_libclocale.h"
 #include "vhditools_libcnotify.h"
-#include "vhditools_libvhdi.h"
 #include "vhditools_libuna.h"
+#include "vhditools_libvhdi.h"
 #include "vhditools_output.h"
 
 /* Initializes output settings

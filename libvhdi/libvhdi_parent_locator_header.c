@@ -90,7 +90,12 @@ int libvhdi_parent_locator_header_initialize(
 		 "%s: unable to clear parent locator header.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *parent_locator_header );
+
+		*parent_locator_header = NULL;
+
+		return( -1 );
 	}
 	return( 1 );
 

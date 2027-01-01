@@ -91,7 +91,12 @@ int libvhdi_region_table_entry_initialize(
 		 "%s: unable to clear region table entry.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *region_table_entry );
+
+		*region_table_entry = NULL;
+
+		return( -1 );
 	}
 	return( 1 );
 

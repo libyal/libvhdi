@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "vhdi_test_function_hooks.h"
 #include "vhdi_test_libcerror.h"
 #include "vhdi_test_macros.h"
 #include "vhdi_test_unused.h"
@@ -73,12 +74,6 @@ on_error:
 	return( 0 );
 }
 
-#if defined( _MSC_VER )
-
-	/* TODO add tests for vhditools_signal_initialize_memory_debug */
-
-#endif /* defined( _MSC_VER ) */
-
 #endif /* defined( WINAPI ) */
 
 /* Tests the vhditools_signal_attach function
@@ -123,6 +118,35 @@ int vhdi_test_tools_signal_attach(
 	libcerror_error_free(
 	 &error );
 
+#if !defined( WINAPI ) && defined( VHDI_TEST_FUNCTION_HOOKS )
+	/* Test error cases with the signal function failing
+	 */
+	vhdi_test_signal_attempts_before_fail = 0;
+
+	result = vhditools_signal_attach(
+	          vhdi_test_tools_signal_handler_function,
+	          &error );
+
+	if( vhdi_test_signal_attempts_before_fail != -1 )
+	{
+		vhdi_test_signal_attempts_before_fail = -1;
+	}
+	else
+	{
+		VHDI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VHDI_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* !defined( WINAPI ) && defined( VHDI_TEST_FUNCTION_HOOKS ) */
+
 	return( 1 );
 
 on_error:
@@ -157,6 +181,47 @@ int vhdi_test_tools_signal_detach(
 	 "error",
 	 error );
 
+#if !defined( WINAPI ) && defined( VHDI_TEST_FUNCTION_HOOKS )
+	/* Test error cases with the signal function failing
+	 */
+	vhdi_test_signal_attempts_before_fail = 0;
+
+	result = vhditools_signal_detach(
+	          &error );
+
+	if( vhdi_test_signal_attempts_before_fail != -1 )
+	{
+		vhdi_test_signal_attempts_before_fail = -1;
+	}
+	else
+	{
+		VHDI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VHDI_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Restore default signal handler
+	 */
+	result = vhditools_signal_detach(
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* !defined( WINAPI ) && defined( VHDI_TEST_FUNCTION_HOOKS ) */
+
 	return( 1 );
 
 on_error:
@@ -187,27 +252,20 @@ int main(
 
 	VHDI_TEST_RUN(
 	 "vhditools_signal_handler",
-	 vhdi_test_tools_signal_handler )
-
-#if defined( _MSC_VER )
-
-	/* TODO add tests for vhditools_signal_initialize_memory_debug */
-
-#endif /* defined( _MSC_VER ) */
+	 vhdi_test_tools_signal_handler );
 
 #endif /* defined( WINAPI ) */
 
 	VHDI_TEST_RUN(
 	 "vhditools_signal_attach",
-	 vhdi_test_tools_signal_attach )
+	 vhdi_test_tools_signal_attach );
 
 	VHDI_TEST_RUN(
 	 "vhditools_signal_detach",
-	 vhdi_test_tools_signal_detach )
+	 vhdi_test_tools_signal_detach );
 
 	return( EXIT_SUCCESS );
 
 on_error:
 	return( EXIT_FAILURE );
 }
-

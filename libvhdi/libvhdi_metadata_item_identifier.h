@@ -69,7 +69,7 @@ uint8_t libvhdi_metadata_item_identifier_virtual_disk_size[ 16 ];
 const char *libvhdi_metadata_item_identifier_get_description(
              const uint8_t *metadata_item_identifier );
 
-#endif /* defined( HAVE_DEBUG_OUTPUT ) */
+#endif
 
 #if defined( __cplusplus )
 }

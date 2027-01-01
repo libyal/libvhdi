@@ -814,7 +814,7 @@ int mount_file_system_get_path_from_file_index(
 
 		return( -1 );
 	}
-        required_path_size = file_system->path_prefix_size;
+	required_path_size = file_system->path_prefix_size;
 
 	file_number = file_index + 1;
 

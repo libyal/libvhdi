@@ -48,14 +48,14 @@ uint8_t vhdi_test_region_table_entry_data1[ 32 ] = {
 int vhdi_test_region_table_entry_initialize(
      void )
 {
-	libcerror_error_t *error                     = NULL;
+	libcerror_error_t *error                         = NULL;
 	libvhdi_region_table_entry_t *region_table_entry = NULL;
-	int result                                   = 0;
+	int result                                       = 0;
 
 #if defined( HAVE_VHDI_TEST_MEMORY )
-	int number_of_malloc_fail_tests              = 1;
-	int number_of_memset_fail_tests              = 1;
-	int test_number                              = 0;
+	int number_of_malloc_fail_tests                  = 1;
+	int number_of_memset_fail_tests                  = 1;
+	int test_number                                  = 0;
 #endif
 
 	/* Test regular cases
@@ -281,9 +281,9 @@ on_error:
 int vhdi_test_region_table_entry_read_data(
      void )
 {
-	libcerror_error_t *error                     = NULL;
+	libcerror_error_t *error                         = NULL;
 	libvhdi_region_table_entry_t *region_table_entry = NULL;
-	int result                                   = 0;
+	int result                                       = 0;
 
 	/* Initialize test
 	 */

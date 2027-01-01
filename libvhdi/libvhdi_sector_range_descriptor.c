@@ -84,7 +84,12 @@ int libvhdi_sector_range_descriptor_initialize(
 		 "%s: unable to clear sector range descriptor.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *sector_range_descriptor );
+
+		*sector_range_descriptor = NULL;
+
+		return( -1 );
 	}
 	return( 1 );
 

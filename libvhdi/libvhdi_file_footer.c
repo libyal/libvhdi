@@ -92,7 +92,12 @@ int libvhdi_file_footer_initialize(
 		 "%s: unable to clear file footer.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *file_footer );
+
+		*file_footer = NULL;
+
+		return( -1 );
 	}
 	return( 1 );
 

@@ -599,7 +599,7 @@ int libvhdi_block_descriptor_read_sector_bitmap_data(
 
 				if( first_element_value == 0 )
 				{
-					sector_range_descriptor->flags = LIBFDATA_SECTOR_RANGE_FLAG_IS_UNALLOCATED;
+					sector_range_descriptor->flags = LIBVHDI_SECTOR_RANGE_FLAG_IS_UNALLOCATED;
 				}
 				if( libcdata_array_append_entry(
 				     block_descriptor->sector_ranges_array,
@@ -679,7 +679,7 @@ int libvhdi_block_descriptor_read_sector_bitmap_data(
 
 	if( first_element_value == 0 )
 	{
-		sector_range_descriptor->flags = LIBFDATA_SECTOR_RANGE_FLAG_IS_UNALLOCATED;
+		sector_range_descriptor->flags = LIBVHDI_SECTOR_RANGE_FLAG_IS_UNALLOCATED;
 	}
 	if( libcdata_array_append_entry(
 	     block_descriptor->sector_ranges_array,
@@ -781,7 +781,7 @@ int libvhdi_block_descriptor_read_sector_bitmap_file_io_handle(
 		if( ( file_type == LIBVHDI_FILE_TYPE_VHD )
 		 || ( block_descriptor->block_state < 6 ) )
 		{
-			sector_range_descriptor->flags = LIBFDATA_SECTOR_RANGE_FLAG_IS_UNALLOCATED;
+			sector_range_descriptor->flags = LIBVHDI_SECTOR_RANGE_FLAG_IS_UNALLOCATED;
 		}
 		if( libcdata_array_append_entry(
 		     block_descriptor->sector_ranges_array,

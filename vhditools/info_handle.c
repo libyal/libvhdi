@@ -573,18 +573,18 @@ int info_handle_image_fprint(
 	}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 	result = libfguid_identifier_copy_to_utf16_string(
-		  guid,
-		  (uint16_t *) guid_string,
-		  48,
-		  LIBFGUID_STRING_FORMAT_FLAG_USE_LOWER_CASE,
-		  error );
+	          guid,
+	          (uint16_t *) guid_string,
+	          48,
+	          LIBFGUID_STRING_FORMAT_FLAG_USE_LOWER_CASE,
+	          error );
 #else
 	result = libfguid_identifier_copy_to_utf8_string(
-		  guid,
-		  (uint8_t *) guid_string,
-		  48,
-		  LIBFGUID_STRING_FORMAT_FLAG_USE_LOWER_CASE,
-		  error );
+	          guid,
+	          (uint8_t *) guid_string,
+	          48,
+	          LIBFGUID_STRING_FORMAT_FLAG_USE_LOWER_CASE,
+	          error );
 #endif
 	if( result != 1 )
 	{
@@ -683,14 +683,14 @@ int info_handle_image_fprint(
 	}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 	result = libvhdi_file_get_utf16_parent_filename_size(
-		  info_handle->input,
-		  &value_string_size,
-		  error );
+	          info_handle->input,
+	          &value_string_size,
+	          error );
 #else
 	result = libvhdi_file_get_utf8_parent_filename_size(
-		  info_handle->input,
-		  &value_string_size,
-		  error );
+	          info_handle->input,
+	          &value_string_size,
+	          error );
 #endif
 	if( result == -1 )
 	{
@@ -717,7 +717,7 @@ int info_handle_image_fprint(
 			goto on_error;
 		}
 		value_string = system_string_allocate(
-				value_string_size );
+		                value_string_size );
 
 		if( value_string == NULL )
 		{
@@ -732,16 +732,16 @@ int info_handle_image_fprint(
 		}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 		result = libvhdi_file_get_utf16_parent_filename(
-			  info_handle->input,
-			  (uint16_t *) value_string,
-			  value_string_size,
-			  error );
+		          info_handle->input,
+		          (uint16_t *) value_string,
+		          value_string_size,
+		          error );
 #else
 		result = libvhdi_file_get_utf8_parent_filename(
-			  info_handle->input,
-			  (uint8_t *) value_string,
-			  value_string_size,
-			  error );
+		          info_handle->input,
+		          (uint8_t *) value_string,
+		          value_string_size,
+		          error );
 #endif
 		if( result != 1 )
 		{
@@ -756,7 +756,7 @@ int info_handle_image_fprint(
 		}
 		fprintf(
 		 info_handle->notify_stream,
-		 "\tParent filename\t\t: %s\n",
+		 "\tParent filename\t\t: %" PRIs_SYSTEM "\n",
 		 value_string );
 
 		memory_free(

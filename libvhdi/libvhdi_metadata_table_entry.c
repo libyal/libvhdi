@@ -91,7 +91,12 @@ int libvhdi_metadata_table_entry_initialize(
 		 "%s: unable to clear metadata table entry.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *metadata_table_entry );
+
+		*metadata_table_entry = NULL;
+
+		return( -1 );
 	}
 	return( 1 );
 

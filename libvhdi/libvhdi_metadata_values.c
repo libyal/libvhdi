@@ -69,7 +69,7 @@ int libvhdi_metadata_values_initialize(
 		return( -1 );
 	}
 	*metadata_values = memory_allocate_structure(
-	                   libvhdi_metadata_values_t );
+	                    libvhdi_metadata_values_t );
 
 	if( *metadata_values == NULL )
 	{
@@ -94,7 +94,12 @@ int libvhdi_metadata_values_initialize(
 		 "%s: unable to clear metadata values.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *metadata_values );
+
+		*metadata_values = NULL;
+
+		return( -1 );
 	}
 	return( 1 );
 
@@ -288,7 +293,7 @@ int libvhdi_metadata_values_read_parent_locator_item_data(
 		result = libvhdi_parent_locator_get_entry_by_utf8_key(
 		          parent_locator,
 		          (uint8_t *) "relative_path",
-		          12,
+		          13,
 		          &parent_locator_entry,
 		          error );
 

@@ -226,9 +226,9 @@ int LLVMFuzzerTestOneInput(
 		 * sector bitmap read path
 		 */
 		for( read_iterator = 0;
-		    read_iterator < BLOCK_DESCRIPTOR_FUZZER_MAXIMUM_READ_ITERATIONS
-		    && media_offset < ( off64_t ) media_size;
-		    read_iterator++ )
+		     read_iterator < BLOCK_DESCRIPTOR_FUZZER_MAXIMUM_READ_ITERATIONS
+		     && media_offset < (off64_t) media_size;
+		     read_iterator++ )
 		{
 			if( ( data[ 0 ] & 0x02 ) != 0
 			 && ( read_iterator % 4 ) == 3 )
@@ -237,7 +237,7 @@ int LLVMFuzzerTestOneInput(
 				 file,
 				 NULL );
 			}
-			read_size = ( size_t ) ( ( read_iterator % 7 ) + 1 ) * 511;
+			read_size = (size_t) ( ( read_iterator % 7 ) + 1 ) * 511;
 
 			if( read_size > BLOCK_DESCRIPTOR_FUZZER_MAXIMUM_READ_SIZE )
 			{
@@ -245,7 +245,7 @@ int LLVMFuzzerTestOneInput(
 			}
 			if( ( read_iterator % 2 ) == 0 )
 			{
-				if( media_offset + ( off64_t ) read_size > ( off64_t ) media_size )
+				if( media_offset + (off64_t) read_size > (off64_t) media_size )
 				{
 					break;
 				}

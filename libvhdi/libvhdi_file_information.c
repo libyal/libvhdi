@@ -92,7 +92,12 @@ int libvhdi_file_information_initialize(
 		 "%s: unable to clear file information.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *file_information );
+
+		*file_information = NULL;
+
+		return( -1 );
 	}
 	return( 1 );
 

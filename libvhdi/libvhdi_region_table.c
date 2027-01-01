@@ -393,6 +393,12 @@ int libvhdi_region_table_read_file_io_handle(
 	return( 1 );
 
 on_error:
+	if( region_table_entry != NULL )
+	{
+		libvhdi_region_table_entry_free(
+		 &region_table_entry,
+		 NULL );
+	}
 	if( region_table->header != NULL )
 	{
 		libvhdi_region_table_header_free(
@@ -404,6 +410,11 @@ on_error:
 		memory_free(
 		 data );
 	}
+	libcdata_array_empty(
+	 region_table->entries_array,
+	 (int (*)(intptr_t **, libcerror_error_t **)) &libvhdi_region_table_entry_free,
+	 NULL );
+
 	return( -1 );
 }
 

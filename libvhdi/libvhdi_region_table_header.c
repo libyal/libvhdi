@@ -88,7 +88,12 @@ int libvhdi_region_table_header_initialize(
 		 "%s: unable to clear region table header.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *region_table_header );
+
+		*region_table_header = NULL;
+
+		return( -1 );
 	}
 	return( 1 );
 

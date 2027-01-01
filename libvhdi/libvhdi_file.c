@@ -779,7 +779,7 @@ on_error:
 	{
 		libbfio_handle_close(
 		 file_io_handle,
-		 error );
+		 NULL );
 	}
 	return( -1 );
 }
@@ -854,7 +854,8 @@ int libvhdi_file_close(
 			}
 		}
 	}
-#endif
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
+
 	if( internal_file->file_io_handle_opened_in_library != 0 )
 	{
 		if( libbfio_handle_close(
@@ -2331,7 +2332,7 @@ ssize_t libvhdi_internal_file_read_buffer_from_file_io_handle(
 			 function,
 			 sector_file_offset,
 			 sector_file_offset,
-			 ( sector_range_flags & LIBFDATA_SECTOR_RANGE_FLAG_IS_UNALLOCATED ) == 0 ? "allocated" : "unallocated" );
+			 ( sector_range_flags & LIBVHDI_SECTOR_RANGE_FLAG_IS_UNALLOCATED ) == 0 ? "allocated" : "unallocated" );
 
 			libcnotify_printf(
 			 "%s: read size\t\t: %" PRIzd "\n",
@@ -2343,7 +2344,7 @@ ssize_t libvhdi_internal_file_read_buffer_from_file_io_handle(
 		}
 #endif /* defined( HAVE_DEBUG_OUTPUT ) */
 
-		if( ( sector_range_flags & LIBFDATA_SECTOR_RANGE_FLAG_IS_UNALLOCATED ) == 0 )
+		if( ( sector_range_flags & LIBVHDI_SECTOR_RANGE_FLAG_IS_UNALLOCATED ) == 0 )
 		{
 			read_count = libbfio_handle_read_buffer_at_offset(
 			              file_io_handle,
@@ -2471,11 +2472,11 @@ ssize_t libvhdi_file_read_buffer(
 	}
 #endif
 	read_count = libvhdi_internal_file_read_buffer_from_file_io_handle(
-		      internal_file,
-		      internal_file->file_io_handle,
-		      buffer,
-		      buffer_size,
-		      error );
+	              internal_file,
+	              internal_file->file_io_handle,
+	              buffer,
+	              buffer_size,
+	              error );
 
 	if( read_count == -1 )
 	{
@@ -2577,11 +2578,11 @@ ssize_t libvhdi_file_read_buffer_at_offset(
 	else
 	{
 		read_count = libvhdi_internal_file_read_buffer_from_file_io_handle(
-			      internal_file,
-			      internal_file->file_io_handle,
-			      buffer,
-			      buffer_size,
-			      error );
+		              internal_file,
+		              internal_file->file_io_handle,
+		              buffer,
+		              buffer_size,
+		              error );
 
 		if( read_count == -1 )
 		{
@@ -3616,10 +3617,10 @@ int libvhdi_file_get_parent_identifier(
 	else
 	{
 		result = libvhdi_dynamic_disk_header_get_parent_identifier(
-			  internal_file->dynamic_disk_header,
-			  guid_data,
-			  guid_data_size,
-			  error );
+		          internal_file->dynamic_disk_header,
+		          guid_data,
+		          guid_data_size,
+		          error );
 	}
 	if( result != 1 )
 	{
@@ -3710,15 +3711,15 @@ int libvhdi_file_get_utf8_parent_filename_size(
 	{
 		result = libvhdi_metadata_values_get_utf8_parent_filename_size(
 		          internal_file->metadata_values,
-			  utf8_string_size,
-			  error );
+		          utf8_string_size,
+		          error );
 	}
 	else
 	{
 		result = libvhdi_dynamic_disk_header_get_utf8_parent_filename_size(
-			  internal_file->dynamic_disk_header,
-			  utf8_string_size,
-			  error );
+		          internal_file->dynamic_disk_header,
+		          utf8_string_size,
+		          error );
 	}
 	if( result == -1 )
 	{
@@ -3810,14 +3811,14 @@ int libvhdi_file_get_utf8_parent_filename(
 	{
 		result = libvhdi_metadata_values_get_utf8_parent_filename(
 		          internal_file->metadata_values,
-			  utf8_string,
-			  utf8_string_size,
-			  error );
+		          utf8_string,
+		          utf8_string_size,
+		          error );
 	}
 	else
 	{
 		result = libvhdi_dynamic_disk_header_get_utf8_parent_filename(
-			  internal_file->dynamic_disk_header,
+		          internal_file->dynamic_disk_header,
 		          utf8_string,
 		          utf8_string_size,
 		          error );
@@ -3911,13 +3912,13 @@ int libvhdi_file_get_utf16_parent_filename_size(
 	{
 		result = libvhdi_metadata_values_get_utf16_parent_filename_size(
 		          internal_file->metadata_values,
-			  utf16_string_size,
-			  error );
+		          utf16_string_size,
+		          error );
 	}
 	else
 	{
 		result = libvhdi_dynamic_disk_header_get_utf16_parent_filename_size(
-			  internal_file->dynamic_disk_header,
+		          internal_file->dynamic_disk_header,
 		          utf16_string_size,
 		          error );
 	}
@@ -4011,14 +4012,14 @@ int libvhdi_file_get_utf16_parent_filename(
 	{
 		result = libvhdi_metadata_values_get_utf16_parent_filename(
 		          internal_file->metadata_values,
-			  utf16_string,
-			  utf16_string_size,
-			  error );
+		          utf16_string,
+		          utf16_string_size,
+		          error );
 	}
 	else
 	{
 		result = libvhdi_dynamic_disk_header_get_utf16_parent_filename(
-			  internal_file->dynamic_disk_header,
+		          internal_file->dynamic_disk_header,
 		          utf16_string,
 		          utf16_string_size,
 		          error );

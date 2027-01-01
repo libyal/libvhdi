@@ -67,9 +67,9 @@ DISTCLEANFILES = \
 	config.log \
 	libvhdi.pc \
 	libvhdi.spec \
+	po/Makevars \
 	Makefile \
-	Makefile.in \
-	po/Makevars
+	Makefile.in
 
 pkgconfigdir = $(libdir)/pkgconfig
 

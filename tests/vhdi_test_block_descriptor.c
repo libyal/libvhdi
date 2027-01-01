@@ -22,12 +22,15 @@
 #include <common.h>
 #include <byte_stream.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
 #include <stdlib.h>
 #endif
 
+#include "vhdi_test_functions.h"
+#include "vhdi_test_libbfio.h"
 #include "vhdi_test_libcerror.h"
 #include "vhdi_test_libvhdi.h"
 #include "vhdi_test_macros.h"
@@ -35,6 +38,8 @@
 #include "vhdi_test_unused.h"
 
 #include "../libvhdi/libvhdi_block_descriptor.h"
+#include "../libvhdi/libvhdi_definitions.h"
+#include "../libvhdi/libvhdi_sector_range_descriptor.h"
 
 uint8_t vhdi_test_block_descriptor_data1[ 256 ] = {
 	0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
@@ -67,7 +72,7 @@ int vhdi_test_block_descriptor_initialize(
 	int result                                   = 0;
 
 #if defined( HAVE_VHDI_TEST_MEMORY )
-	int number_of_malloc_fail_tests              = 1;
+	int number_of_malloc_fail_tests              = 2;
 	int number_of_memset_fail_tests              = 1;
 	int test_number                              = 0;
 #endif
@@ -289,14 +294,425 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libvhdi_block_descriptor_read_table_entry_data function
+ * Returns 1 if successful or 0 if not
+ */
+int vhdi_test_block_descriptor_read_table_entry_data(
+     void )
+{
+	uint8_t vhd_entry_allocated[ 4 ]   = { 0x00, 0x00, 0x00, 0x10 };
+	uint8_t vhd_entry_unallocated[ 4 ] = { 0xff, 0xff, 0xff, 0xff };
+	uint8_t vhdx_entry[ 8 ]            = { 0x06, 0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00 };
+
+	libcerror_error_t *error                     = NULL;
+	libvhdi_block_descriptor_t *block_descriptor = NULL;
+	int result                                   = 0;
+
+	/* Initialize test
+	 */
+	result = libvhdi_block_descriptor_initialize(
+	          &block_descriptor,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test regular cases: VHD allocated
+	 */
+	result = libvhdi_block_descriptor_read_table_entry_data(
+	          block_descriptor,
+	          vhd_entry_allocated,
+	          4,
+	          LIBVHDI_FILE_TYPE_VHD,
+	          512,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_EQUAL_INT64(
+	 "block_descriptor->file_offset",
+	 block_descriptor->file_offset,
+	 (off64_t) ( 16 * 512 ) + 512 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases: VHD unallocated
+	 */
+	result = libvhdi_block_descriptor_read_table_entry_data(
+	          block_descriptor,
+	          vhd_entry_unallocated,
+	          4,
+	          LIBVHDI_FILE_TYPE_VHD,
+	          512,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_EQUAL_INT64(
+	 "block_descriptor->file_offset",
+	 block_descriptor->file_offset,
+	 (off64_t) -1 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases: VHDX
+	 */
+	result = libvhdi_block_descriptor_read_table_entry_data(
+	          block_descriptor,
+	          vhdx_entry,
+	          8,
+	          LIBVHDI_FILE_TYPE_VHDX,
+	          0,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_EQUAL_UINT8(
+	 "block_descriptor->block_state",
+	 block_descriptor->block_state,
+	 6 );
+
+	VHDI_TEST_ASSERT_EQUAL_INT64(
+	 "block_descriptor->file_offset",
+	 block_descriptor->file_offset,
+	 (off64_t) 2 * 1024 * 1024 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvhdi_block_descriptor_read_table_entry_data(
+	          NULL,
+	          vhd_entry_allocated,
+	          4,
+	          LIBVHDI_FILE_TYPE_VHD,
+	          512,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvhdi_block_descriptor_read_table_entry_data(
+	          block_descriptor,
+	          NULL,
+	          4,
+	          LIBVHDI_FILE_TYPE_VHD,
+	          512,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvhdi_block_descriptor_read_table_entry_data(
+	          block_descriptor,
+	          vhd_entry_allocated,
+	          4,
+	          -1,
+	          512,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvhdi_block_descriptor_read_table_entry_data(
+	          block_descriptor,
+	          vhd_entry_allocated,
+	          8,
+	          LIBVHDI_FILE_TYPE_VHD,
+	          512,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libvhdi_block_descriptor_free(
+	          &block_descriptor,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( block_descriptor != NULL )
+	{
+		libvhdi_block_descriptor_free(
+		 &block_descriptor,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libvhdi_block_descriptor_read_table_entry_file_io_handle function
+ * Returns 1 if successful or 0 if not
+ */
+int vhdi_test_block_descriptor_read_table_entry_file_io_handle(
+     void )
+{
+	uint8_t entry_data[ 8 ] = { 0x06, 0x00, 0x30, 0x00, 0x00, 0x00, 0x00, 0x00 };
+
+	libbfio_handle_t *file_io_handle             = NULL;
+	libcerror_error_t *error                     = NULL;
+	libvhdi_block_descriptor_t *block_descriptor = NULL;
+	int result                                   = 0;
+
+	/* Initialize test
+	 */
+	result = libvhdi_block_descriptor_initialize(
+	          &block_descriptor,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = vhdi_test_open_file_io_handle(
+	          &file_io_handle,
+	          entry_data,
+	          8,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test regular cases
+	 */
+	result = libvhdi_block_descriptor_read_table_entry_file_io_handle(
+	          block_descriptor,
+	          file_io_handle,
+	          LIBVHDI_FILE_TYPE_VHDX,
+	          0,
+	          0,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvhdi_block_descriptor_read_table_entry_file_io_handle(
+	          block_descriptor,
+	          file_io_handle,
+	          LIBVHDI_FILE_TYPE_VHD,
+	          0,
+	          512,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvhdi_block_descriptor_read_table_entry_file_io_handle(
+	          NULL,
+	          file_io_handle,
+	          LIBVHDI_FILE_TYPE_VHD,
+	          0,
+	          512,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvhdi_block_descriptor_read_table_entry_file_io_handle(
+	          block_descriptor,
+	          file_io_handle,
+	          -1,
+	          0,
+	          512,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvhdi_block_descriptor_read_table_entry_file_io_handle(
+	          block_descriptor,
+	          NULL,
+	          LIBVHDI_FILE_TYPE_VHD,
+	          0,
+	          512,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvhdi_block_descriptor_read_table_entry_file_io_handle(
+	          block_descriptor,
+	          file_io_handle,
+	          LIBVHDI_FILE_TYPE_VHDX,
+	          4,
+	          0,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = vhdi_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libvhdi_block_descriptor_free(
+	          &block_descriptor,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( block_descriptor != NULL )
+	{
+		libvhdi_block_descriptor_free(
+		 &block_descriptor,
+		 NULL );
+	}
+	return( 0 );
+}
+
 /* Tests the libvhdi_block_descriptor_read_sector_bitmap_data function
  * Returns 1 if successful or 0 if not
  */
 int vhdi_test_block_descriptor_read_sector_bitmap_data(
      void )
 {
+	uint8_t alternating_bitmap[ 256 ];
+
 	libcerror_error_t *error                     = NULL;
 	libvhdi_block_descriptor_t *block_descriptor = NULL;
+	void *memset_result                          = NULL;
 	int result                                   = 0;
 
 	/* Initialize test
@@ -318,7 +734,7 @@ int vhdi_test_block_descriptor_read_sector_bitmap_data(
 	 "error",
 	 error );
 
-	/* Test regular cases
+	/* Test regular cases (VHD)
 	 */
 	result = libvhdi_block_descriptor_read_sector_bitmap_data(
 	          block_descriptor,
@@ -326,6 +742,54 @@ int vhdi_test_block_descriptor_read_sector_bitmap_data(
 	          256,
 	          LIBVHDI_FILE_TYPE_VHD,
 	          512,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases (VHDX)
+	 */
+	result = libvhdi_block_descriptor_free(
+	          &block_descriptor,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvhdi_block_descriptor_initialize(
+	          &block_descriptor,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	memset_result = memory_set(
+	                 alternating_bitmap,
+	                 0x00,
+	                 256 );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	alternating_bitmap[ 0 ] = 0x55;
+
+	result = libvhdi_block_descriptor_read_sector_bitmap_data(
+	          block_descriptor,
+	          alternating_bitmap,
+	          4,
+	          LIBVHDI_FILE_TYPE_VHDX,
+	          4096,
 	          &error );
 
 	VHDI_TEST_ASSERT_EQUAL_INT(
@@ -495,6 +959,404 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libvhdi_block_descriptor_read_sector_bitmap_file_io_handle function
+ * Returns 1 if successful or 0 if not
+ */
+int vhdi_test_block_descriptor_read_sector_bitmap_file_io_handle(
+     void )
+{
+	libbfio_handle_t *file_io_handle             = NULL;
+	libcerror_error_t *error                     = NULL;
+	libvhdi_block_descriptor_t *block_descriptor = NULL;
+	int result                                   = 0;
+
+#if defined( HAVE_VHDI_TEST_MEMORY )
+	int number_of_malloc_fail_tests              = 2;
+	int test_number                              = 0;
+#endif
+
+	/* Initialize test
+	 */
+	result = libvhdi_block_descriptor_initialize(
+	          &block_descriptor,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = vhdi_test_open_file_io_handle(
+	          &file_io_handle,
+	          vhdi_test_block_descriptor_data1,
+	          256,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test regular case: file_offset == -1 (VHD unallocated)
+	 */
+	result = libvhdi_block_descriptor_read_sector_bitmap_file_io_handle(
+	          block_descriptor,
+	          file_io_handle,
+	          LIBVHDI_FILE_TYPE_VHD,
+	          -1,
+	          2 * 1024 * 1024,
+	          256,
+	          512,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular case: block_state == 6 (VHDX fully present)
+	 */
+	block_descriptor->block_state = 6;
+
+	result = libvhdi_block_descriptor_read_sector_bitmap_file_io_handle(
+	          block_descriptor,
+	          file_io_handle,
+	          LIBVHDI_FILE_TYPE_VHDX,
+	          0,
+	          2 * 1024 * 1024,
+	          256,
+	          512,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular case: read bitmap from file IO handle
+	 */
+	block_descriptor->block_state = 7;
+
+	result = libvhdi_block_descriptor_read_sector_bitmap_file_io_handle(
+	          block_descriptor,
+	          file_io_handle,
+	          LIBVHDI_FILE_TYPE_VHD,
+	          0,
+	          2 * 1024 * 1024,
+	          256,
+	          512,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvhdi_block_descriptor_read_sector_bitmap_file_io_handle(
+	          NULL,
+	          file_io_handle,
+	          LIBVHDI_FILE_TYPE_VHD,
+	          0,
+	          2 * 1024 * 1024,
+	          256,
+	          512,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvhdi_block_descriptor_read_sector_bitmap_file_io_handle(
+	          block_descriptor,
+	          file_io_handle,
+	          LIBVHDI_FILE_TYPE_VHD,
+	          0,
+	          2 * 1024 * 1024,
+	          0,
+	          512,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvhdi_block_descriptor_read_sector_bitmap_file_io_handle(
+	          block_descriptor,
+	          NULL,
+	          LIBVHDI_FILE_TYPE_VHD,
+	          0,
+	          2 * 1024 * 1024,
+	          256,
+	          512,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvhdi_block_descriptor_read_sector_bitmap_file_io_handle(
+	          block_descriptor,
+	          file_io_handle,
+	          -1,
+	          0,
+	          2 * 1024 * 1024,
+	          256,
+	          512,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_VHDI_TEST_MEMORY )
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		vhdi_test_malloc_attempts_before_fail = test_number;
+
+		result = libvhdi_block_descriptor_read_sector_bitmap_file_io_handle(
+		          block_descriptor,
+		          file_io_handle,
+		          LIBVHDI_FILE_TYPE_VHD,
+		          0,
+		          2 * 1024 * 1024,
+		          256,
+		          512,
+		          &error );
+
+		if( vhdi_test_malloc_attempts_before_fail != -1 )
+		{
+			vhdi_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			VHDI_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			VHDI_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_VHDI_TEST_MEMORY ) */
+
+	/* Clean up
+	 */
+	result = vhdi_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libvhdi_block_descriptor_free(
+	          &block_descriptor,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( block_descriptor != NULL )
+	{
+		libvhdi_block_descriptor_free(
+		 &block_descriptor,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libvhdi_block_descriptor_get_sector_range_descriptor_at_offset function
+ * Returns 1 if successful or 0 if not
+ */
+int vhdi_test_block_descriptor_get_sector_range_descriptor_at_offset(
+     void )
+{
+	libcerror_error_t *error                                   = NULL;
+	libvhdi_block_descriptor_t *block_descriptor               = NULL;
+	libvhdi_sector_range_descriptor_t *sector_range_descriptor = NULL;
+	int result                                                 = 0;
+
+	/* Initialize test
+	 */
+	result = libvhdi_block_descriptor_initialize(
+	          &block_descriptor,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvhdi_block_descriptor_read_sector_bitmap_data(
+	          block_descriptor,
+	          vhdi_test_block_descriptor_data1,
+	          256,
+	          LIBVHDI_FILE_TYPE_VHD,
+	          512,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test regular cases
+	 */
+	result = libvhdi_block_descriptor_get_sector_range_descriptor_at_offset(
+	          block_descriptor,
+	          0,
+	          &sector_range_descriptor,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "sector_range_descriptor",
+	 sector_range_descriptor );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Offset beyond end of bitmap returns 0
+	 */
+	result = libvhdi_block_descriptor_get_sector_range_descriptor_at_offset(
+	          block_descriptor,
+	          256 * 8 * 512,
+	          &sector_range_descriptor,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvhdi_block_descriptor_get_sector_range_descriptor_at_offset(
+	          NULL,
+	          0,
+	          &sector_range_descriptor,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libvhdi_block_descriptor_free(
+	          &block_descriptor,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( block_descriptor != NULL )
+	{
+		libvhdi_block_descriptor_free(
+		 &block_descriptor,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBVHDI_DLL_IMPORT ) */
 
 /* The main program
@@ -522,15 +1384,25 @@ int main(
 	 "libvhdi_block_descriptor_free",
 	 vhdi_test_block_descriptor_free );
 
-	/* TODO add tests for libvhdi_block_descriptor_read_table_entry */
+	VHDI_TEST_RUN(
+	 "libvhdi_block_descriptor_read_table_entry_data",
+	 vhdi_test_block_descriptor_read_table_entry_data );
+
+	VHDI_TEST_RUN(
+	 "libvhdi_block_descriptor_read_table_entry_file_io_handle",
+	 vhdi_test_block_descriptor_read_table_entry_file_io_handle );
 
 	VHDI_TEST_RUN(
 	 "libvhdi_block_descriptor_read_sector_bitmap_data",
 	 vhdi_test_block_descriptor_read_sector_bitmap_data );
 
-	/* TODO add tests for libvhdi_block_descriptor_read_sector_bitmap_file_io_handle */
+	VHDI_TEST_RUN(
+	 "libvhdi_block_descriptor_read_sector_bitmap_file_io_handle",
+	 vhdi_test_block_descriptor_read_sector_bitmap_file_io_handle );
 
-	/* TODO add tests for libvhdi_block_descriptor_get_sector_range_descriptor_at_offset */
+	VHDI_TEST_RUN(
+	 "libvhdi_block_descriptor_get_sector_range_descriptor_at_offset",
+	 vhdi_test_block_descriptor_get_sector_range_descriptor_at_offset );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBVHDI_DLL_IMPORT ) */
 
@@ -541,6 +1413,5 @@ int main(
 on_error:
 	return( EXIT_FAILURE );
 
-#endif /* defined( __GNUC__ ) && !defined( LIBVHDI_DLL_IMPORT ) */
+#endif
 }
-

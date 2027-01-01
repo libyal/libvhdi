@@ -21,6 +21,8 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <narrow_string.h>
+#include <system_string.h>
 #include <types.h>
 
 #include <stdio.h>
@@ -48,6 +50,8 @@ int vhdi_test_tools_output_initialize(
 	libcerror_error_t *error = NULL;
 	int result               = 0;
 
+	/* Test regular cases
+	 */
 	result = vhditools_output_initialize(
 	          _IONBF,
 	          &error );
@@ -61,6 +65,24 @@ int vhdi_test_tools_output_initialize(
 	 "error",
 	 error );
 
+	/* Test error cases
+	 */
+	result = vhditools_output_initialize(
+	          -1,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	return( 1 );
 
 on_error:
@@ -68,6 +90,250 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the vhditools_output_copyright_fprint function
+ * Returns 1 if successful or 0 if not
+ */
+int vhdi_test_tools_output_copyright_fprint(
+     void )
+{
+	char buffer[ 512 ];
+
+	FILE *file_stream = NULL;
+	size_t read_count = 0;
+	int result        = 0;
+
+	/* Test error cases
+	 */
+	vhditools_output_copyright_fprint(
+	 NULL );
+
+	/* Test regular cases
+	 */
+	file_stream = file_stream_open(
+	               _SYSTEM_STRING( "vhdi_test_tools_output.log" ),
+	               FILE_STREAM_OPEN_WRITE );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "file_stream",
+	 file_stream );
+
+	vhditools_output_copyright_fprint(
+	 file_stream );
+
+	result = file_stream_close(
+	          file_stream );
+
+	file_stream = NULL;
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	file_stream = file_stream_open(
+	               _SYSTEM_STRING( "vhdi_test_tools_output.log" ),
+	               FILE_STREAM_OPEN_READ );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "file_stream",
+	 file_stream );
+
+	read_count = file_stream_read(
+	              file_stream,
+	              buffer,
+	              sizeof( buffer ) );
+
+	VHDI_TEST_ASSERT_GREATER_THAN_INT(
+	 "read_count",
+	 (int) read_count,
+	 0 );
+
+	result = file_stream_close(
+	          file_stream );
+
+	file_stream = NULL;
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	return( 1 );
+
+on_error:
+	if( file_stream != NULL )
+	{
+		file_stream_close(
+		 file_stream );
+	}
+	return( 0 );
+}
+
+/* Tests the vhditools_output_version_fprint and vhditools_output_version_detailed_fprint functions
+ * Returns 1 if successful or 0 if not
+ */
+int vhdi_test_tools_output_version_fprint(
+     void )
+{
+	char buffer[ 512 ];
+
+	FILE *file_stream = NULL;
+	size_t read_count = 0;
+	int result        = 0;
+
+	/* Test error cases
+	 */
+	vhditools_output_version_fprint(
+	 NULL,
+	 "vhditest" );
+
+	vhditools_output_version_fprint(
+	 stdout,
+	 NULL );
+
+	vhditools_output_version_detailed_fprint(
+	 NULL,
+	 "vhditest" );
+
+	vhditools_output_version_detailed_fprint(
+	 stdout,
+	 NULL );
+
+	/* Test printing version information
+	 */
+	file_stream = file_stream_open(
+	               _SYSTEM_STRING( "vhdi_test_tools_output.log" ),
+	               FILE_STREAM_OPEN_WRITE );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "file_stream",
+	 file_stream );
+
+	vhditools_output_version_fprint(
+	 file_stream,
+	 "vhditest" );
+
+	result = file_stream_close(
+	          file_stream );
+
+	file_stream = NULL;
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	file_stream = file_stream_open(
+	               _SYSTEM_STRING( "vhdi_test_tools_output.log" ),
+	               FILE_STREAM_OPEN_READ );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "file_stream",
+	 file_stream );
+
+	read_count = file_stream_read(
+	              file_stream,
+	              buffer,
+	              sizeof( buffer ) );
+
+	VHDI_TEST_ASSERT_GREATER_THAN_INT(
+	 "read_count",
+	 (int) read_count,
+	 0 );
+
+	result = narrow_string_compare(
+	          buffer,
+	          "vhditest",
+	          8 );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = file_stream_close(
+	          file_stream );
+
+	file_stream = NULL;
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	/* Test printing detailed version information
+	 */
+	file_stream = file_stream_open(
+	               _SYSTEM_STRING( "vhdi_test_tools_output.log" ),
+	               FILE_STREAM_OPEN_WRITE );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "file_stream",
+	 file_stream );
+
+	vhditools_output_version_detailed_fprint(
+	 file_stream,
+	 "vhditest" );
+
+	result = file_stream_close(
+	          file_stream );
+
+	file_stream = NULL;
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	file_stream = file_stream_open(
+	               _SYSTEM_STRING( "vhdi_test_tools_output.log" ),
+	               FILE_STREAM_OPEN_READ );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "file_stream",
+	 file_stream );
+
+	read_count = file_stream_read(
+	              file_stream,
+	              buffer,
+	              sizeof( buffer ) );
+
+	VHDI_TEST_ASSERT_GREATER_THAN_INT(
+	 "read_count",
+	 (int) read_count,
+	 0 );
+
+	result = narrow_string_compare(
+	          buffer,
+	          "vhditest",
+	          8 );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = file_stream_close(
+	          file_stream );
+
+	file_stream = NULL;
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	return( 1 );
+
+on_error:
+	if( file_stream != NULL )
+	{
+		file_stream_close(
+		 file_stream );
 	}
 	return( 0 );
 }
@@ -89,17 +355,18 @@ int main(
 
 	VHDI_TEST_RUN(
 	 "vhditools_output_initialize",
-	 vhdi_test_tools_output_initialize )
+	 vhdi_test_tools_output_initialize );
 
-	/* TODO add tests for vhditools_output_copyright_fprint */
+	VHDI_TEST_RUN(
+	 "vhditools_output_copyright_fprint",
+	 vhdi_test_tools_output_copyright_fprint );
 
-	/* TODO add tests for vhditools_output_version_fprint */
-
-	/* TODO add tests for vhditools_output_version_detailed_fprint */
+	VHDI_TEST_RUN(
+	 "vhditools_output_version_fprint",
+	 vhdi_test_tools_output_version_fprint );
 
 	return( EXIT_SUCCESS );
 
 on_error:
 	return( EXIT_FAILURE );
 }
-

@@ -77,7 +77,7 @@ int libvhdi_checksum_calculate_crc32(
      uint32_t initial_value,
      libcerror_error_t **error )
 {
-	static char *function  = "libvhdi_checkcum_calculate_crc32";
+	static char *function  = "libvhdi_checksum_calculate_crc32";
 	size_t buffer_offset   = 0;
 	uint32_t safe_checksum = 0;
 	uint32_t table_index   = 0;

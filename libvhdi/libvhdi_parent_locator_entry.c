@@ -91,7 +91,12 @@ int libvhdi_parent_locator_entry_initialize(
 		 "%s: unable to clear parent locator entry.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *parent_locator_entry );
+
+		*parent_locator_entry = NULL;
+
+		return( -1 );
 	}
 	return( 1 );
 
@@ -395,7 +400,8 @@ int libvhdi_parent_locator_entry_read_key_value_data(
 		libcnotify_printf(
 		 "\n" );
 	}
-#endif
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
+
 	parent_locator_entry->key_data = (uint8_t *) memory_allocate(
 	                                              sizeof( uint8_t ) * parent_locator_entry->key_data_size );
 
@@ -455,7 +461,8 @@ int libvhdi_parent_locator_entry_read_key_value_data(
 		libcnotify_printf(
 		 "\n" );
 	}
-#endif
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
+
 	parent_locator_entry->value_data = (uint8_t *) memory_allocate(
 	                                                sizeof( uint8_t ) * parent_locator_entry->value_data_size );
 
@@ -659,6 +666,6 @@ on_error:
 		 &identifier,
 		 NULL );
 	}
-	return( 1 );
+	return( -1 );
 }
 

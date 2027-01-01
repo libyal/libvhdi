@@ -630,7 +630,8 @@ PyObject *pyvhdi_file_open(
 
 		Py_DecRef(
 		 utf8_string_object );
-#endif
+#endif /* defined( HAVE_WIDE_SYSTEM_CHARACTER ) */
+
 		if( result != 1 )
 		{
 			pyvhdi_error_raise(
@@ -1400,7 +1401,7 @@ PyObject *pyvhdi_file_seek_offset(
 
 	Py_END_ALLOW_THREADS
 
- 	if( offset == -1 )
+	if( offset == -1 )
 	{
 		pyvhdi_error_raise(
 		 error,
@@ -1753,7 +1754,7 @@ PyObject *pyvhdi_file_get_media_size(
  */
 PyObject *pyvhdi_file_get_bytes_per_sector(
            pyvhdi_file_t *pyvhdi_file,
-           PyObject *arguments )
+           PyObject *arguments PYVHDI_ATTRIBUTE_UNUSED )
 {
 	libcerror_error_t *error  = NULL;
 	PyObject *integer_object  = NULL;

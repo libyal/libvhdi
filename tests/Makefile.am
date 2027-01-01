@@ -61,7 +61,12 @@ check_PROGRAMS = \
 	vhdi_test_region_type_identifier \
 	vhdi_test_sector_range_descriptor \
 	vhdi_test_support \
+	vhdi_test_tools_byte_size_string \
+	vhdi_test_tools_getopt \
 	vhdi_test_tools_info_handle \
+	vhdi_test_tools_mount_file_entry \
+	vhdi_test_tools_mount_file_system \
+	vhdi_test_tools_mount_handle \
 	vhdi_test_tools_output \
 	vhdi_test_tools_signal
 
@@ -93,6 +98,8 @@ vhdi_test_block_allocation_table_LDADD = \
 
 vhdi_test_block_descriptor_SOURCES = \
 	vhdi_test_block_descriptor.c \
+	vhdi_test_functions.c vhdi_test_functions.h \
+	vhdi_test_libbfio.h \
 	vhdi_test_libcerror.h \
 	vhdi_test_libvhdi.h \
 	vhdi_test_macros.h \
@@ -100,6 +107,14 @@ vhdi_test_block_descriptor_SOURCES = \
 	vhdi_test_unused.h
 
 vhdi_test_block_descriptor_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libvhdi/libvhdi.la \
 	@LIBCERROR_LIBADD@
 
@@ -288,6 +303,8 @@ vhdi_test_metadata_item_identifier_LDADD = \
 	@LIBCERROR_LIBADD@
 
 vhdi_test_metadata_table_SOURCES = \
+	vhdi_test_functions.c vhdi_test_functions.h \
+	vhdi_test_libbfio.h \
 	vhdi_test_libcerror.h \
 	vhdi_test_libvhdi.h \
 	vhdi_test_macros.h \
@@ -296,6 +313,14 @@ vhdi_test_metadata_table_SOURCES = \
 	vhdi_test_unused.h
 
 vhdi_test_metadata_table_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libvhdi/libvhdi.la \
 	@LIBCERROR_LIBADD@
 
@@ -324,6 +349,8 @@ vhdi_test_metadata_table_header_LDADD = \
 	@LIBCERROR_LIBADD@
 
 vhdi_test_metadata_values_SOURCES = \
+	vhdi_test_functions.c vhdi_test_functions.h \
+	vhdi_test_libbfio.h \
 	vhdi_test_libcerror.h \
 	vhdi_test_libvhdi.h \
 	vhdi_test_macros.h \
@@ -332,10 +359,19 @@ vhdi_test_metadata_values_SOURCES = \
 	vhdi_test_unused.h
 
 vhdi_test_metadata_values_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libvhdi/libvhdi.la \
 	@LIBCERROR_LIBADD@
 
 vhdi_test_notify_SOURCES = \
+	vhdi_test_function_hooks.c vhdi_test_function_hooks.h \
 	vhdi_test_libbfio.h \
 	vhdi_test_libcerror.h \
 	vhdi_test_libvhdi.h \
@@ -361,6 +397,7 @@ vhdi_test_parent_locator_LDADD = \
 
 vhdi_test_parent_locator_entry_SOURCES = \
 	vhdi_test_libcerror.h \
+	vhdi_test_libuna.h \
 	vhdi_test_libvhdi.h \
 	vhdi_test_macros.h \
 	vhdi_test_memory.c vhdi_test_memory.h \
@@ -384,6 +421,8 @@ vhdi_test_parent_locator_header_LDADD = \
 	@LIBCERROR_LIBADD@
 
 vhdi_test_region_table_SOURCES = \
+	vhdi_test_functions.c vhdi_test_functions.h \
+	vhdi_test_libbfio.h \
 	vhdi_test_libcerror.h \
 	vhdi_test_libvhdi.h \
 	vhdi_test_macros.h \
@@ -392,6 +431,14 @@ vhdi_test_region_table_SOURCES = \
 	vhdi_test_unused.h
 
 vhdi_test_region_table_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libvhdi/libvhdi.la \
 	@LIBCERROR_LIBADD@
 
@@ -469,10 +516,34 @@ vhdi_test_support_LDADD = \
 	../libvhdi/libvhdi.la \
 	@LIBCERROR_LIBADD@
 
+vhdi_test_tools_byte_size_string_SOURCES = \
+	../vhditools/byte_size_string.c ../vhditools/byte_size_string.h \
+	vhdi_test_libcerror.h \
+	vhdi_test_macros.h \
+	vhdi_test_tools_byte_size_string.c \
+	vhdi_test_unused.h
+
+vhdi_test_tools_byte_size_string_LDADD = \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCERROR_LIBADD@
+
+vhdi_test_tools_getopt_SOURCES = \
+	../vhditools/vhditools_getopt.c ../vhditools/vhditools_getopt.h \
+	vhdi_test_macros.h \
+	vhdi_test_tools_getopt.c \
+	vhdi_test_unused.h
+
+vhdi_test_tools_getopt_LDADD = \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCERROR_LIBADD@
+
 vhdi_test_tools_info_handle_SOURCES = \
 	../vhditools/byte_size_string.c ../vhditools/byte_size_string.h \
 	../vhditools/info_handle.c ../vhditools/info_handle.h \
+	vhdi_test_getopt.c vhdi_test_getopt.h \
 	vhdi_test_libcerror.h \
+	vhdi_test_libvhdi.h \
 	vhdi_test_macros.h \
 	vhdi_test_memory.c vhdi_test_memory.h \
 	vhdi_test_tools_info_handle.c \
@@ -480,7 +551,61 @@ vhdi_test_tools_info_handle_SOURCES = \
 
 vhdi_test_tools_info_handle_LDADD = \
 	@LIBFGUID_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
 	@LIBCLOCALE_LIBADD@ \
+	../libvhdi/libvhdi.la \
+	@LIBCERROR_LIBADD@
+
+vhdi_test_tools_mount_file_entry_SOURCES = \
+	../vhditools/mount_file_entry.c ../vhditools/mount_file_entry.h \
+	../vhditools/mount_file_system.c ../vhditools/mount_file_system.h \
+	vhdi_test_getopt.c vhdi_test_getopt.h \
+	vhdi_test_libcerror.h \
+	vhdi_test_libvhdi.h \
+	vhdi_test_macros.h \
+	vhdi_test_memory.c vhdi_test_memory.h \
+	vhdi_test_tools_mount_file_entry.c \
+	vhdi_test_unused.h
+
+vhdi_test_tools_mount_file_entry_LDADD = \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libvhdi/libvhdi.la \
+	@LIBCERROR_LIBADD@
+
+vhdi_test_tools_mount_file_system_SOURCES = \
+	../vhditools/mount_file_system.c ../vhditools/mount_file_system.h \
+	vhdi_test_libcerror.h \
+	vhdi_test_libvhdi.h \
+	vhdi_test_macros.h \
+	vhdi_test_memory.c vhdi_test_memory.h \
+	vhdi_test_tools_mount_file_system.c \
+	vhdi_test_unused.h
+
+vhdi_test_tools_mount_file_system_LDADD = \
+	@LIBCDATA_LIBADD@ \
+	../libvhdi/libvhdi.la \
+	@LIBCERROR_LIBADD@
+
+vhdi_test_tools_mount_handle_SOURCES = \
+	../vhditools/mount_file_entry.c ../vhditools/mount_file_entry.h \
+	../vhditools/mount_file_system.c ../vhditools/mount_file_system.h \
+	../vhditools/mount_handle.c ../vhditools/mount_handle.h \
+	vhdi_test_getopt.c vhdi_test_getopt.h \
+	vhdi_test_libcerror.h \
+	vhdi_test_libvhdi.h \
+	vhdi_test_macros.h \
+	vhdi_test_memory.c vhdi_test_memory.h \
+	vhdi_test_tools_mount_handle.c \
+	vhdi_test_unused.h
+
+vhdi_test_tools_mount_handle_LDADD = \
+	@LIBCPATH_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libvhdi/libvhdi.la \
 	@LIBCERROR_LIBADD@
 
@@ -498,6 +623,7 @@ vhdi_test_tools_output_LDADD = \
 
 vhdi_test_tools_signal_SOURCES = \
 	../vhditools/vhditools_signal.c ../vhditools/vhditools_signal.h \
+	vhdi_test_function_hooks.c vhdi_test_function_hooks.h \
 	vhdi_test_libcerror.h \
 	vhdi_test_macros.h \
 	vhdi_test_tools_signal.c \
@@ -590,8 +716,10 @@ CLEANFILES = \
 	$(check_AUTOTESTS) \
 	*.exe \
 	*.tmp \
+	*.vhd \
 	notify_stream.log \
-	test_inputs_*.at
+	test_inputs_*.at \
+	vhdi_test_tools_*.log
 
 DISTCLEANFILES = \
 	*.log \

@@ -57,7 +57,7 @@ uint8_t libvhdi_region_type_identifier_metadata_table[ 16 ];
 const char *libvhdi_region_type_identifier_get_description(
              const uint8_t *region_type_identifier );
 
-#endif /* defined( HAVE_DEBUG_OUTPUT ) */
+#endif
 
 #if defined( __cplusplus )
 }

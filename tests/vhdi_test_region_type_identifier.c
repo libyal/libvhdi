@@ -122,5 +122,5 @@ int main(
 on_error:
 	return( EXIT_FAILURE );
 
-#endif /* defined( HAVE_DEBUG_OUTPUT ) && defined( __GNUC__ ) && !defined( LIBVHDI_DLL_IMPORT ) */
+#endif
 }

@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "vhdi_test_function_hooks.h"
 #include "vhdi_test_libcerror.h"
 #include "vhdi_test_libvhdi.h"
 #include "vhdi_test_macros.h"
@@ -177,7 +178,55 @@ int vhdi_test_notify_stream_close(
 
 	/* Test error cases
 	 */
-/* TODO test libcnotify_stream_close failure */
+#if defined( VHDI_TEST_FUNCTION_HOOKS )
+	result = libvhdi_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	vhdi_test_fclose_attempts_before_fail = 0;
+
+	result = libvhdi_notify_stream_close(
+	          &error );
+
+	if( vhdi_test_fclose_attempts_before_fail != -1 )
+	{
+		vhdi_test_fclose_attempts_before_fail = -1;
+	}
+	else
+	{
+		VHDI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VHDI_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	result = libvhdi_notify_stream_close(
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( VHDI_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 

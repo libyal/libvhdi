@@ -96,6 +96,48 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libvhdi_get_access_flags_read_write function
+ * Returns 1 if successful or 0 if not
+ */
+int vhdi_test_get_access_flags_read_write(
+     void )
+{
+	int access_flags = 0;
+
+	access_flags = libvhdi_get_access_flags_read_write();
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "access_flags",
+	 access_flags,
+	 ( LIBVHDI_ACCESS_FLAG_READ | LIBVHDI_ACCESS_FLAG_WRITE ) );
+
+	return( 1 );
+
+on_error:
+	return( 0 );
+}
+
+/* Tests the libvhdi_get_access_flags_write function
+ * Returns 1 if successful or 0 if not
+ */
+int vhdi_test_get_access_flags_write(
+     void )
+{
+	int access_flags = 0;
+
+	access_flags = libvhdi_get_access_flags_write();
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "access_flags",
+	 access_flags,
+	 LIBVHDI_ACCESS_FLAG_WRITE );
+
+	return( 1 );
+
+on_error:
+	return( 0 );
+}
+
 /* Tests the libvhdi_get_codepage function
  * Returns 1 if successful or 0 if not
  */
@@ -753,6 +795,14 @@ int main(
 	VHDI_TEST_RUN(
 	 "libvhdi_get_access_flags_read",
 	 vhdi_test_get_access_flags_read );
+
+	VHDI_TEST_RUN(
+	 "libvhdi_get_access_flags_read_write",
+	 vhdi_test_get_access_flags_read_write );
+
+	VHDI_TEST_RUN(
+	 "libvhdi_get_access_flags_write",
+	 vhdi_test_get_access_flags_write );
 
 	VHDI_TEST_RUN(
 	 "libvhdi_get_codepage",

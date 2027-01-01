@@ -20,7 +20,9 @@
  */
 
 #include <common.h>
+#include <byte_stream.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <narrow_string.h>
 #include <system_string.h>
 #include <types.h>
@@ -30,7 +32,9 @@
 #include <stdlib.h>
 #endif
 
+#include "vhdi_test_functions.h"
 #include "vhdi_test_getopt.h"
+#include "vhdi_test_libbfio.h"
 #include "vhdi_test_libcerror.h"
 #include "vhdi_test_libclocale.h"
 #include "vhdi_test_libcpath.h"
@@ -42,6 +46,17 @@
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER ) && SIZEOF_WCHAR_T != 2 && SIZEOF_WCHAR_T != 4
 #error Unsupported size of wchar_t
 #endif
+
+#if !defined( LIBVHDI_HAVE_BFIO )
+
+LIBVHDI_EXTERN \
+int libvhdi_file_open_file_io_handle(
+     libvhdi_file_t *file,
+     libbfio_handle_t *file_io_handle,
+     int access_flags,
+     libcerror_error_t **error );
+
+#endif /* !defined( LIBVHDI_HAVE_BFIO ) */
 
 /* Define to make vhdi_test_file generate verbose output
 #define VHDI_TEST_FILE_VERBOSE
@@ -598,14 +613,14 @@ int vhdi_test_file_open_parent_file(
 	}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 	result = libvhdi_file_get_utf16_parent_filename_size(
-		  file,
-		  &parent_filename_size,
-		  error );
+	          file,
+	          &parent_filename_size,
+	          error );
 #else
 	result = libvhdi_file_get_utf8_parent_filename_size(
-		  file,
-		  &parent_filename_size,
-		  error );
+	          file,
+	          &parent_filename_size,
+	          error );
 #endif
 	if( result != 1 )
 	{
@@ -656,16 +671,16 @@ int vhdi_test_file_open_parent_file(
 	}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 	result = libvhdi_file_get_utf16_parent_filename(
-		  file,
-		  (uint16_t *) parent_filename,
-		  parent_filename_size,
-		  error );
+	          file,
+	          (uint16_t *) parent_filename,
+	          parent_filename_size,
+	          error );
 #else
 	result = libvhdi_file_get_utf8_parent_filename(
-		  file,
-		  (uint8_t *) parent_filename,
-		  parent_filename_size,
-		  error );
+	          file,
+	          (uint8_t *) parent_filename,
+	          parent_filename_size,
+	          error );
 #endif
 	if( result != 1 )
 	{
@@ -2739,6 +2754,1387 @@ on_error:
 	return( 0 );
 }
 
+/* Calculates a VHD ones-complement checksum over data
+ */
+static uint32_t vhdi_test_file_calculate_vhd_checksum(
+                 const uint8_t *data,
+                 size_t data_size )
+{
+	size_t data_offset = 0;
+	uint32_t checksum  = 0;
+
+	for( data_offset = 0;
+	     data_offset < data_size;
+	     data_offset++ )
+	{
+		checksum += data[ data_offset ];
+	}
+	return( ~checksum );
+}
+
+/* Generates a minimal fixed VHD image in memory (8192 bytes media + 512 bytes footer)
+ * Returns a newly allocated buffer if successful or NULL on error
+ */
+static uint8_t *vhdi_test_file_generate_vhd_fixed(
+                 const uint8_t *guid,
+                 size_t *data_size )
+{
+	uint8_t *data     = NULL;
+	uint8_t *footer   = NULL;
+	size_t total_size = 8192 + 512;
+	uint32_t checksum = 0;
+
+	if( ( guid == NULL )
+	 || ( data_size == NULL ) )
+	{
+		return( NULL );
+	}
+	data = (uint8_t *) memory_allocate(
+	                    total_size );
+
+	if( data == NULL )
+	{
+		return( NULL );
+	}
+	if( memory_set(
+	     data,
+	     0,
+	     total_size ) == NULL )
+	{
+		memory_free(
+		 data );
+
+		return( NULL );
+	}
+	/* Sector 0 = 0xaa, Sector 1 = 0xbb, Sector 8 (block 1) = 0xdd
+	 */
+	if( memory_set(
+	     data,
+	     0xaa,
+	     512 ) == NULL )
+	{
+		memory_free(
+		 data );
+
+		return( NULL );
+	}
+	if( memory_set(
+	     &( data[ 512 ] ),
+	     0xbb,
+	     512 ) == NULL )
+	{
+		memory_free(
+		 data );
+
+		return( NULL );
+	}
+	if( memory_set(
+	     &( data[ 4096 ] ),
+	     0xdd,
+	     512 ) == NULL )
+	{
+		memory_free(
+		 data );
+
+		return( NULL );
+	}
+	footer = &( data[ 8192 ] );
+
+	if( memory_copy(
+	     footer,
+	     "conectix",
+	     8 ) == NULL )
+	{
+		memory_free(
+		 data );
+
+		return( NULL );
+	}
+	/* Features = 2, format version = 0x00010000
+	 */
+	byte_stream_copy_from_uint32_big_endian(
+	 &( footer[ 8 ] ),
+	 2 );
+	byte_stream_copy_from_uint32_big_endian(
+	 &( footer[ 12 ] ),
+	 0x00010000UL );
+	/* Data offset = 0xffffffffffffffff (fixed disk)
+	 */
+	byte_stream_copy_from_uint64_big_endian(
+	 &( footer[ 16 ] ),
+	 (uint64_t) 0xffffffffffffffffULL );
+	/* Original size and current size = 8192
+	 */
+	byte_stream_copy_from_uint64_big_endian(
+	 &( footer[ 40 ] ),
+	 (uint64_t) 8192 );
+	byte_stream_copy_from_uint64_big_endian(
+	 &( footer[ 48 ] ),
+	 (uint64_t) 8192 );
+	/* Disk type = 2 (fixed)
+	 */
+	byte_stream_copy_from_uint32_big_endian(
+	 &( footer[ 60 ] ),
+	 LIBVHDI_DISK_TYPE_FIXED );
+
+	if( memory_copy(
+	     &( footer[ 68 ] ),
+	     guid,
+	     16 ) == NULL )
+	{
+		memory_free(
+		 data );
+
+		return( NULL );
+	}
+	checksum = vhdi_test_file_calculate_vhd_checksum(
+	            footer,
+	            512 );
+
+	byte_stream_copy_from_uint32_big_endian(
+	 &( footer[ 64 ] ),
+	 checksum );
+
+	*data_size = total_size;
+
+	return( data );
+}
+
+/* Generates a minimal differential VHD image in memory (8192 bytes media, 4096 byte blocks)
+ * Returns a newly allocated buffer if successful or NULL on error
+ */
+static uint8_t *vhdi_test_file_generate_vhd_differential(
+                 const uint8_t *guid,
+                 const uint8_t *parent_guid,
+                 size_t *data_size )
+{
+	const char *parent_name = "parent.vhd";
+	uint8_t *data           = NULL;
+	uint8_t *ddh            = NULL;
+	uint8_t *footer         = NULL;
+	size_t char_index       = 0;
+	size_t total_size       = 512 + 1024 + 512 + 512 + 4096 + 512;
+	uint32_t checksum       = 0;
+
+	if( ( guid == NULL )
+	 || ( parent_guid == NULL )
+	 || ( data_size == NULL ) )
+	{
+		return( NULL );
+	}
+	data = (uint8_t *) memory_allocate(
+	                    total_size );
+
+	if( data == NULL )
+	{
+		return( NULL );
+	}
+	if( memory_set(
+	     data,
+	     0,
+	     total_size ) == NULL )
+	{
+		memory_free(
+		 data );
+
+		return( NULL );
+	}
+	/* Footer copy at offset 0
+	 */
+	footer = data;
+
+	if( memory_copy(
+	     footer,
+	     "conectix",
+	     8 ) == NULL )
+	{
+		memory_free(
+		 data );
+
+		return( NULL );
+	}
+	byte_stream_copy_from_uint32_big_endian(
+	 &( footer[ 8 ] ),
+	 2 );
+	byte_stream_copy_from_uint32_big_endian(
+	 &( footer[ 12 ] ),
+	 0x00010000UL );
+	/* Next header (dynamic disk header) at offset 512
+	 */
+	byte_stream_copy_from_uint64_big_endian(
+	 &( footer[ 16 ] ),
+	 (uint64_t) 512 );
+	byte_stream_copy_from_uint64_big_endian(
+	 &( footer[ 40 ] ),
+	 (uint64_t) 8192 );
+	byte_stream_copy_from_uint64_big_endian(
+	 &( footer[ 48 ] ),
+	 (uint64_t) 8192 );
+	byte_stream_copy_from_uint32_big_endian(
+	 &( footer[ 60 ] ),
+	 LIBVHDI_DISK_TYPE_DIFFERENTIAL );
+
+	if( memory_copy(
+	     &( footer[ 68 ] ),
+	     guid,
+	     16 ) == NULL )
+	{
+		memory_free(
+		 data );
+
+		return( NULL );
+	}
+	checksum = vhdi_test_file_calculate_vhd_checksum(
+	            footer,
+	            512 );
+
+	byte_stream_copy_from_uint32_big_endian(
+	 &( footer[ 64 ] ),
+	 checksum );
+
+	/* Copy footer to end of file
+	 */
+	if( memory_copy(
+	     &( data[ total_size - 512 ] ),
+	     footer,
+	     512 ) == NULL )
+	{
+		memory_free(
+		 data );
+
+		return( NULL );
+	}
+	/* Dynamic disk header at offset 512 (1024 bytes)
+	 */
+	ddh = &( data[ 512 ] );
+
+	if( memory_copy(
+	     ddh,
+	     "cxsparse",
+	     8 ) == NULL )
+	{
+		memory_free(
+		 data );
+
+		return( NULL );
+	}
+	byte_stream_copy_from_uint64_big_endian(
+	 &( ddh[ 8 ] ),
+	 (uint64_t) 0xffffffffffffffffULL );
+	/* Table offset = 1536
+	 */
+	byte_stream_copy_from_uint64_big_endian(
+	 &( ddh[ 16 ] ),
+	 (uint64_t) 1536 );
+	/* Header version = 0x00010000
+	 */
+	byte_stream_copy_from_uint32_big_endian(
+	 &( ddh[ 24 ] ),
+	 0x00010000UL );
+	/* Max table entries = 2, block size = 4096
+	 */
+	byte_stream_copy_from_uint32_big_endian(
+	 &( ddh[ 28 ] ),
+	 2 );
+	byte_stream_copy_from_uint32_big_endian(
+	 &( ddh[ 32 ] ),
+	 4096 );
+
+	if( memory_copy(
+	     &( ddh[ 40 ] ),
+	     parent_guid,
+	     16 ) == NULL )
+	{
+		memory_free(
+		 data );
+
+		return( NULL );
+	}
+	/* Parent unicode name (UTF-16BE) at offset 64
+	 */
+	for( char_index = 0;
+	     parent_name[ char_index ] != 0;
+	     char_index++ )
+	{
+		ddh[ 64 + ( char_index * 2 ) ]     = 0;
+		ddh[ 64 + ( char_index * 2 ) + 1 ] = (uint8_t) parent_name[ char_index ];
+	}
+	checksum = vhdi_test_file_calculate_vhd_checksum(
+	            ddh,
+	            1024 );
+
+	byte_stream_copy_from_uint32_big_endian(
+	 &( ddh[ 36 ] ),
+	 checksum );
+
+	/* BAT at offset 1536 (512 bytes):
+	 * Block 0 at sector 4 (offset 2048), Block 1 unallocated (0xffffffff)
+	 */
+	byte_stream_copy_from_uint32_big_endian(
+	 &( data[ 1536 ] ),
+	 4 );
+	byte_stream_copy_from_uint32_big_endian(
+	 &( data[ 1540 ] ),
+	 0xffffffffUL );
+
+	/* Block 0 sector bitmap at offset 2048 (512 bytes):
+	 * Only sector 0 allocated (0x80 = bit 7 set), sectors 1..3 unallocated
+	 */
+	data[ 2048 ] = 0x80;
+
+	/* Block 0 data starts at offset 2560: sector 0 = 0xcc
+	 */
+	if( memory_set(
+	     &( data[ 2560 ] ),
+	     0xcc,
+	     512 ) == NULL )
+	{
+		memory_free(
+		 data );
+
+		return( NULL );
+	}
+	*data_size = total_size;
+
+	return( data );
+}
+
+/* Tests the libvhdi_file_open_file_io_handle function
+ * Returns 1 if successful or 0 if not
+ */
+int vhdi_test_file_open_file_io_handle(
+     void )
+{
+	uint8_t guid[ 16 ] = {
+		0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff, 0x01 };
+
+	libbfio_handle_t *file_io_handle = NULL;
+	libcerror_error_t *error         = NULL;
+	libvhdi_file_t *file             = NULL;
+	uint8_t *data                    = NULL;
+	size_t data_size                 = 0;
+	int result                       = 0;
+
+	/* Initialize test
+	 */
+	data = vhdi_test_file_generate_vhd_fixed(
+	        guid,
+	        &data_size );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "data",
+	 data );
+
+	result = libbfio_memory_range_initialize(
+	          &file_io_handle,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_memory_range_set(
+	          file_io_handle,
+	          data,
+	          data_size,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvhdi_file_initialize(
+	          &file,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test error cases
+	 */
+	result = libvhdi_file_open_file_io_handle(
+	          NULL,
+	          file_io_handle,
+	          LIBVHDI_OPEN_READ,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvhdi_file_open_file_io_handle(
+	          file,
+	          NULL,
+	          LIBVHDI_OPEN_READ,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvhdi_file_open_file_io_handle(
+	          file,
+	          file_io_handle,
+	          0,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvhdi_file_open_file_io_handle(
+	          file,
+	          file_io_handle,
+	          LIBVHDI_OPEN_WRITE,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test regular case with closed file_io_handle (opened inside library)
+	 */
+	result = libvhdi_file_open_file_io_handle(
+	          file,
+	          file_io_handle,
+	          LIBVHDI_OPEN_READ,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test already open
+	 */
+	result = libvhdi_file_open_file_io_handle(
+	          file,
+	          file_io_handle,
+	          LIBVHDI_OPEN_READ,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvhdi_file_close(
+	          file,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	/* Clean up
+	 */
+	result = libvhdi_file_free(
+	          &file,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	memory_free(
+	 data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file != NULL )
+	{
+		libvhdi_file_free(
+		 &file,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( data != NULL )
+	{
+		memory_free(
+		 data );
+	}
+	return( 0 );
+}
+
+/* Tests the libvhdi_file_read_buffer_at_offset function
+ * Returns 1 if successful or 0 if not
+ */
+int vhdi_test_file_read_buffer_at_offset(
+     libvhdi_file_t *file )
+{
+	uint8_t buffer[ 512 ];
+
+	libcerror_error_t *error = NULL;
+	ssize_t read_count       = 0;
+
+	/* Test regular cases
+	 */
+	read_count = libvhdi_file_read_buffer_at_offset(
+	              file,
+	              buffer,
+	              512,
+	              0,
+	              &error );
+
+	VHDI_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) 512 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	read_count = libvhdi_file_read_buffer_at_offset(
+	              file,
+	              buffer,
+	              512,
+	              512,
+	              &error );
+
+	VHDI_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) 512 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	read_count = libvhdi_file_read_buffer_at_offset(
+	              NULL,
+	              buffer,
+	              512,
+	              0,
+	              &error );
+
+	VHDI_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	read_count = libvhdi_file_read_buffer_at_offset(
+	              file,
+	              NULL,
+	              512,
+	              0,
+	              &error );
+
+	VHDI_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	read_count = libvhdi_file_read_buffer_at_offset(
+	              file,
+	              buffer,
+	              512,
+	              -1,
+	              &error );
+
+	VHDI_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libvhdi_file_get_file_type function
+ * Returns 1 if successful or 0 if not
+ */
+int vhdi_test_file_get_file_type(
+     libvhdi_file_t *file )
+{
+	libcerror_error_t *error = NULL;
+	int file_type            = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	result = libvhdi_file_get_file_type(
+	          file,
+	          &file_type,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvhdi_file_get_file_type(
+	          NULL,
+	          &file_type,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvhdi_file_get_file_type(
+	          file,
+	          NULL,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libvhdi_file_get_format_version function
+ * Returns 1 if successful or 0 if not
+ */
+int vhdi_test_file_get_format_version(
+     libvhdi_file_t *file )
+{
+	libcerror_error_t *error = NULL;
+	uint16_t major_version   = 0;
+	uint16_t minor_version   = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	result = libvhdi_file_get_format_version(
+	          file,
+	          &major_version,
+	          &minor_version,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvhdi_file_get_format_version(
+	          NULL,
+	          &major_version,
+	          &minor_version,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvhdi_file_get_format_version(
+	          file,
+	          NULL,
+	          &minor_version,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvhdi_file_get_format_version(
+	          file,
+	          &major_version,
+	          NULL,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libvhdi_file_get_bytes_per_sector function
+ * Returns 1 if successful or 0 if not
+ */
+int vhdi_test_file_get_bytes_per_sector(
+     libvhdi_file_t *file )
+{
+	libcerror_error_t *error  = NULL;
+	uint32_t bytes_per_sector = 0;
+	int result                = 0;
+
+	/* Test regular cases
+	 */
+	result = libvhdi_file_get_bytes_per_sector(
+	          file,
+	          &bytes_per_sector,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvhdi_file_get_bytes_per_sector(
+	          NULL,
+	          &bytes_per_sector,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvhdi_file_get_bytes_per_sector(
+	          file,
+	          NULL,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests libvhdi_file_set_parent_file, differential reads, and parent getters
+ * Returns 1 if successful or 0 if not
+ */
+int vhdi_test_file_set_parent_file(
+     void )
+{
+	uint8_t child_guid[ 16 ] = {
+		0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22 };
+	uint8_t parent_guid[ 16 ] = {
+		0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11 };
+	uint8_t wrong_guid[ 16 ] = {
+		0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33 };
+
+	uint8_t buffer[ 1024 ];
+	uint8_t guid_data[ 16 ];
+	uint8_t utf8_filename[ 64 ];
+	uint16_t utf16_filename[ 64 ];
+
+	libbfio_handle_t *child_io_handle  = NULL;
+	libbfio_handle_t *parent_io_handle = NULL;
+	libbfio_handle_t *wrong_io_handle  = NULL;
+	libcerror_error_t *error           = NULL;
+	libvhdi_file_t *child_file         = NULL;
+	libvhdi_file_t *parent_file        = NULL;
+	libvhdi_file_t *wrong_file         = NULL;
+	uint8_t *child_data                = NULL;
+	uint8_t *parent_data               = NULL;
+	uint8_t *wrong_data                = NULL;
+	size_t child_data_size             = 0;
+	size_t parent_data_size            = 0;
+	size_t string_size                 = 0;
+	size_t wrong_data_size             = 0;
+	ssize_t read_count                 = 0;
+	int result                         = 0;
+
+	/* Initialize synthetic Fixed parent, Differential child, and mismatched Fixed image
+	 */
+	parent_data = vhdi_test_file_generate_vhd_fixed(
+	               parent_guid,
+	               &parent_data_size );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "parent_data",
+	 parent_data );
+
+	child_data = vhdi_test_file_generate_vhd_differential(
+	              child_guid,
+	              parent_guid,
+	              &child_data_size );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "child_data",
+	 child_data );
+
+	wrong_data = vhdi_test_file_generate_vhd_fixed(
+	              wrong_guid,
+	              &wrong_data_size );
+
+	VHDI_TEST_ASSERT_IS_NOT_NULL(
+	 "wrong_data",
+	 wrong_data );
+
+	result = vhdi_test_open_file_io_handle(
+	          &parent_io_handle,
+	          parent_data,
+	          parent_data_size,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = vhdi_test_open_file_io_handle(
+	          &child_io_handle,
+	          child_data,
+	          child_data_size,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = vhdi_test_open_file_io_handle(
+	          &wrong_io_handle,
+	          wrong_data,
+	          wrong_data_size,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvhdi_file_initialize(
+	          &parent_file,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvhdi_file_open_file_io_handle(
+	          parent_file,
+	          parent_io_handle,
+	          LIBVHDI_OPEN_READ,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvhdi_file_initialize(
+	          &child_file,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvhdi_file_open_file_io_handle(
+	          child_file,
+	          child_io_handle,
+	          LIBVHDI_OPEN_READ,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvhdi_file_initialize(
+	          &wrong_file,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvhdi_file_open_file_io_handle(
+	          wrong_file,
+	          wrong_io_handle,
+	          LIBVHDI_OPEN_READ,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test fixed VHD reading
+	 */
+	read_count = libvhdi_file_read_buffer_at_offset(
+	              parent_file,
+	              buffer,
+	              512,
+	              0,
+	              &error );
+
+	VHDI_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) 512 );
+
+	VHDI_TEST_ASSERT_EQUAL_UINT8(
+	 "buffer[ 0 ]",
+	 buffer[ 0 ],
+	 0xaa );
+
+	/* Test differential parent metadata getters
+	 */
+	result = libvhdi_file_get_parent_identifier(
+	          child_file,
+	          guid_data,
+	          16,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = memory_compare(
+	          guid_data,
+	          parent_guid,
+	          16 );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libvhdi_file_get_utf8_parent_filename_size(
+	          child_file,
+	          &string_size,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_EQUAL_SIZE(
+	 "string_size",
+	 string_size,
+	 (size_t) 11 );
+
+	result = libvhdi_file_get_utf8_parent_filename(
+	          child_file,
+	          utf8_filename,
+	          64,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvhdi_file_get_utf16_parent_filename_size(
+	          child_file,
+	          &string_size,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_EQUAL_SIZE(
+	 "string_size",
+	 string_size,
+	 (size_t) 11 );
+
+	result = libvhdi_file_get_utf16_parent_filename(
+	          child_file,
+	          utf16_filename,
+	          64,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test set_parent_file error cases
+	 */
+	result = libvhdi_file_set_parent_file(
+	          NULL,
+	          parent_file,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvhdi_file_set_parent_file(
+	          parent_file,
+	          parent_file,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvhdi_file_set_parent_file(
+	          child_file,
+	          NULL,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvhdi_file_set_parent_file(
+	          child_file,
+	          wrong_file,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test set_parent_file regular case
+	 */
+	result = libvhdi_file_set_parent_file(
+	          child_file,
+	          parent_file,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VHDI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test parent already set
+	 */
+	result = libvhdi_file_set_parent_file(
+	          child_file,
+	          parent_file,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Read across allocated sector 0 (0xcc) and unallocated sector 1 (parent 0xbb)
+	 */
+	read_count = libvhdi_file_read_buffer_at_offset(
+	              child_file,
+	              buffer,
+	              1024,
+	              0,
+	              &error );
+
+	VHDI_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) 1024 );
+
+	VHDI_TEST_ASSERT_EQUAL_UINT8(
+	 "buffer[ 0 ]",
+	 buffer[ 0 ],
+	 0xcc );
+
+	VHDI_TEST_ASSERT_EQUAL_UINT8(
+	 "buffer[ 512 ]",
+	 buffer[ 512 ],
+	 0xbb );
+
+	/* Read from unallocated block 1 (offset 4096 -> parent 0xdd)
+	 */
+	read_count = libvhdi_file_read_buffer_at_offset(
+	              child_file,
+	              buffer,
+	              512,
+	              4096,
+	              &error );
+
+	VHDI_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) 512 );
+
+	VHDI_TEST_ASSERT_EQUAL_UINT8(
+	 "buffer[ 0 ]",
+	 buffer[ 0 ],
+	 0xdd );
+
+	/* Clean up
+	 */
+	result = libvhdi_file_free(
+	          &child_file,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvhdi_file_free(
+	          &parent_file,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvhdi_file_free(
+	          &wrong_file,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = vhdi_test_close_file_io_handle(
+	          &child_io_handle,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = vhdi_test_close_file_io_handle(
+	          &parent_io_handle,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = vhdi_test_close_file_io_handle(
+	          &wrong_io_handle,
+	          &error );
+
+	VHDI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	memory_free(
+	 child_data );
+	memory_free(
+	 parent_data );
+	memory_free(
+	 wrong_data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( child_file != NULL )
+	{
+		libvhdi_file_free(
+		 &child_file,
+		 NULL );
+	}
+	if( parent_file != NULL )
+	{
+		libvhdi_file_free(
+		 &parent_file,
+		 NULL );
+	}
+	if( wrong_file != NULL )
+	{
+		libvhdi_file_free(
+		 &wrong_file,
+		 NULL );
+	}
+	if( child_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &child_io_handle,
+		 NULL );
+	}
+	if( parent_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &parent_io_handle,
+		 NULL );
+	}
+	if( wrong_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &wrong_io_handle,
+		 NULL );
+	}
+	if( child_data != NULL )
+	{
+		memory_free(
+		 child_data );
+	}
+	if( parent_data != NULL )
+	{
+		memory_free(
+		 parent_data );
+	}
+	if( wrong_data != NULL )
+	{
+		memory_free(
+		 wrong_data );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -2795,6 +4191,14 @@ int main(
 	 "libvhdi_file_free",
 	 vhdi_test_file_free );
 
+	VHDI_TEST_RUN(
+	 "libvhdi_file_open_file_io_handle",
+	 vhdi_test_file_open_file_io_handle );
+
+	VHDI_TEST_RUN(
+	 "libvhdi_file_set_parent_file",
+	 vhdi_test_file_set_parent_file );
+
 #if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
 	if( source != NULL )
 	{
@@ -2811,12 +4215,6 @@ int main(
 		 source );
 
 #endif /* defined( HAVE_WIDE_CHARACTER_TYPE ) */
-
-#if defined( LIBVHDI_HAVE_BFIO )
-
-		/* TODO add test for libvhdi_file_open_file_io_handle */
-
-#endif /* defined( LIBVHDI_HAVE_BFIO ) */
 
 		VHDI_TEST_RUN(
 		 "libvhdi_file_close",
@@ -2878,11 +4276,10 @@ int main(
 		 vhdi_test_file_read_buffer,
 		 file );
 
-		/* TODO: add tests for libvhdi_file_read_buffer_at_offset */
-
-		/* TODO: add tests for libvhdi_file_write_buffer */
-
-		/* TODO: add tests for libvhdi_file_write_buffer_at_offset */
+		VHDI_TEST_RUN_WITH_ARGS(
+		 "libvhdi_file_read_buffer_at_offset",
+		 vhdi_test_file_read_buffer_at_offset,
+		 file );
 
 		VHDI_TEST_RUN_WITH_ARGS(
 		 "libvhdi_file_seek_offset",
@@ -2894,14 +4291,25 @@ int main(
 		 vhdi_test_file_get_offset,
 		 file );
 
-		/* TODO: add tests for libvhdi_file_set_parent_file */
+		VHDI_TEST_RUN_WITH_ARGS(
+		 "libvhdi_file_get_file_type",
+		 vhdi_test_file_get_file_type,
+		 file );
+
+		VHDI_TEST_RUN_WITH_ARGS(
+		 "libvhdi_file_get_format_version",
+		 vhdi_test_file_get_format_version,
+		 file );
 
 		VHDI_TEST_RUN_WITH_ARGS(
 		 "libvhdi_file_get_media_size",
 		 vhdi_test_file_get_media_size,
 		 file );
 
-		/* TODO: add tests for libvhdi_file_get_format_version */
+		VHDI_TEST_RUN_WITH_ARGS(
+		 "libvhdi_file_get_bytes_per_sector",
+		 vhdi_test_file_get_bytes_per_sector,
+		 file );
 
 		VHDI_TEST_RUN_WITH_ARGS(
 		 "libvhdi_file_get_disk_type",

@@ -88,7 +88,12 @@ int libvhdi_metadata_table_header_initialize(
 		 "%s: unable to clear metadata table header.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *metadata_table_header );
+
+		*metadata_table_header = NULL;
+
+		return( -1 );
 	}
 	return( 1 );
 

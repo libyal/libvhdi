@@ -93,7 +93,12 @@ int libvhdi_dynamic_disk_header_initialize(
 		 "%s: unable to clear dynamic disk header.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *dynamic_disk_header );
+
+		*dynamic_disk_header = NULL;
+
+		return( -1 );
 	}
 	return( 1 );
 

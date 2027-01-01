@@ -92,7 +92,12 @@ int libvhdi_image_header_initialize(
 		 "%s: unable to clear image header.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *image_header );
+
+		*image_header = NULL;
+
+		return( -1 );
 	}
 	return( 1 );
 
